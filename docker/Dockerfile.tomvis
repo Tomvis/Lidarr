@@ -35,5 +35,8 @@ ARG FORK_SHA=unknown
 RUN rm -rf /app/bin/UI
 COPY --from=build /src/_output/net10.0/linux-musl-x64/publish/ /app/bin/
 COPY --from=ui /src/_output/UI/ /app/bin/UI/
-RUN apk add --no-cache ffmpeg \
+# HW-403: v4's bundled fpcalc 1.6.2 is mode 0744, so the app user can't run it (fingerprinting fails with
+# "Permission denied"); hotio applies the same chmod to its own /app/bin.
+RUN chmod -R u=rwX,go=rX /app/bin \
+    && apk add --no-cache ffmpeg \
     && sed -i "s/^PackageVersion=.*/PackageVersion=tomvis-${FORK_SHA}/" /app/package_info
