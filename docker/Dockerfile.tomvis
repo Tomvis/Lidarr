@@ -31,7 +31,10 @@ COPY . .
 RUN yarn run build --env production
 
 FROM ghcr.io/hotio/lidarr:${HOTIO_TAG}
+ARG LIDARRVERSION
 ARG FORK_SHA=unknown
+# The base labels its own (nightly) version; Loki image_version and docker inspect should show ours.
+LABEL org.opencontainers.image.version="${LIDARRVERSION}-${FORK_SHA}"
 RUN rm -rf /app/bin/UI
 COPY --from=build /src/_output/net10.0/linux-musl-x64/publish/ /app/bin/
 COPY --from=ui /src/_output/UI/ /app/bin/UI/
