@@ -6,8 +6,10 @@ ARG LIDARRVERSION=4.0.0.5292
 # has no nightly-4.0.0.5292; 5294 exists). The base only supplies s6 + packages: /app/bin is replaced below.
 # forksync passes the resolved tag (lidarr-base-tag.sh); the default is the exact one.
 ARG HOTIO_TAG=nightly-${LIDARRVERSION}
+# Required: global.json's sdk.version (forksync passes it, HW-437). No default, so it can't go stale.
+ARG DOTNET_SDK
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
+FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK} AS build
 ARG LIDARRVERSION
 WORKDIR /src
 COPY . .
@@ -23,7 +25,7 @@ RUN --mount=type=cache,target=/root/.nuget/packages \
     && rm -f Lidarr.Windows.* ServiceInstall.* ServiceUninstall.*
 
 # Node as upstream CI (azure-pipelines nodeVersion 24.X)
-FROM node:24.24.0-alpine AS ui
+FROM node:24-alpine AS ui
 WORKDIR /src
 COPY package.json yarn.lock .yarnrc ./
 RUN yarn install --frozen-lockfile --network-timeout 120000
