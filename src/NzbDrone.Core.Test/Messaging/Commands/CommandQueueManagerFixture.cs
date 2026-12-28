@@ -5,6 +5,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Test.Framework;
 
@@ -55,6 +56,31 @@ namespace NzbDrone.Core.Test.Messaging.Commands
 
             Mocker.GetMock<ICommandRepository>()
                   .Verify(v => v.Get(It.IsAny<int>()), Times.Never());
+        }
+
+        [Test]
+        public void should_remove_cancelled_command_from_database()
+        {
+            var command = Subject.Push<RefreshMonitoredDownloadsCommand>(new RefreshMonitoredDownloadsCommand());
+
+            Subject.Cancel(command.Id);
+
+            Subject.All().Should().BeEmpty();
+
+            Mocker.GetMock<ICommandRepository>()
+                  .Verify(v => v.Delete(command.Id), Times.Once());
+        }
+
+        [Test]
+        public void should_not_remove_started_command_from_database_when_cancelling()
+        {
+            var command = Subject.Push<RefreshMonitoredDownloadsCommand>(new RefreshMonitoredDownloadsCommand());
+            command.Status = CommandStatus.Started;
+
+            Assert.Throws<NzbDroneClientException>(() => Subject.Cancel(command.Id));
+
+            Mocker.GetMock<ICommandRepository>()
+                  .Verify(v => v.Delete(It.IsAny<int>()), Times.Never());
         }
     }
 }

@@ -230,6 +230,9 @@ namespace NzbDrone.Core.Messaging.Commands
             {
                 throw new NzbDroneClientException(HttpStatusCode.Conflict, "Unable to cancel task");
             }
+
+            // Queued commands are requeued from the DB on startup
+            _repo.Delete(id);
         }
 
         public void CleanCommands()
